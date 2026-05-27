@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## Version 0.7.2 (2026-05-27)
+
+### UI rebuild only
+
+- Rebuilt frontend bundle and copied static assets to `audia/src/audia/ui/static`
+- No backend or logic changes in this release — this version solely captures the updated compiled UI
+
 ## Version 0.7.1 (2026-05-10)
 
 ### Code quality fixes
