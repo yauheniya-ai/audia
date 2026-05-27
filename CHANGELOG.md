@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## Version 0.7.3 (2026-05-27)
+
+### UI rebuild — 3-way theme toggle
+
+- Replaced the single icon theme button in the header with a sliding 3-way toggle: **System / Light / Dark**
+- Active selection indicated by a sliding pill with per-mode icon colors:
+  - Dark mode: black pill, white (system), amber-400 (sun & moon)
+  - Light mode: blue pill, black (system), amber-600 (sun), amber-400 (moon)
+- `ThemeMode` type (`'system' | 'light' | 'dark'`) added to `App.tsx`; default is `dark`
+- System mode derives `isDark` from `window.matchMedia('(prefers-color-scheme: dark)')`
+- Rebuilt frontend bundle and copied static assets to `src/audia/ui/static`
+
+
 ## Version 0.7.2 (2026-05-27)
 
 ### UI rebuild only
