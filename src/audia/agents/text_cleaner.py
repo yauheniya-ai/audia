@@ -220,9 +220,27 @@ def _build_llm(cfg: Settings):
         if cfg.google_api_base:
             kwargs["client_options"] = {"api_endpoint": cfg.google_api_base}
         return ChatGoogleGenerativeAI(**kwargs)
+    elif cfg.llm_provider == "qwen":
+        try:
+            from langchain_openai import ChatOpenAI  # type: ignore
+        except ImportError as e:
+            raise ImportError("Qwen support requires: pip install audia[openai]") from e
+        if not cfg.qwen_api_key:
+            raise RuntimeError(
+                "AUDIA_QWEN_API_KEY is not set.\n"
+                "Add it to your .env file:  AUDIA_QWEN_API_KEY=sk-..."
+            )
+        kwargs: dict = dict(
+            model=cfg.llm_model,
+            temperature=cfg.llm_temperature,
+            api_key=cfg.qwen_api_key,
+        )
+        if cfg.qwen_api_base:
+            kwargs["base_url"] = cfg.qwen_api_base
+        return ChatOpenAI(**kwargs)
     else:
         raise ValueError(
-            f"Unknown LLM provider: '{cfg.llm_provider}'. Valid: openai | anthropic | google"
+            f"Unknown LLM provider: '{cfg.llm_provider}'. Valid: openai | anthropic | google | qwen"
         )
 
 

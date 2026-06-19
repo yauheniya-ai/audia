@@ -62,11 +62,23 @@ class TestSettingsValidator:
         s = Settings(data_dir="/tmp", llm_provider="anthropic")
         assert s.llm_provider == "anthropic"
 
+    def test_accepts_qwen(self):
+        from audia.config import Settings
+
+        s = Settings(data_dir="/tmp", llm_provider="qwen")
+        assert s.llm_provider == "qwen"
+
     def test_normalises_case(self):
         from audia.config import Settings
 
         s = Settings(data_dir="/tmp", llm_provider="OpenAI")
         assert s.llm_provider == "openai"
+
+    def test_normalises_qwen_case(self):
+        from audia.config import Settings
+
+        s = Settings(data_dir="/tmp", llm_provider="QwEn")
+        assert s.llm_provider == "qwen"
 
 
 class TestGetSettings:

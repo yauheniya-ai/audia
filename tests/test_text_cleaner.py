@@ -373,6 +373,47 @@ class TestBuildLlmGoogle:
         assert "client_options" in kwargs
 
 
+# ─────────────────────────────────── _build_llm Qwen provider
+
+
+class TestBuildLlmQwen:
+    def test_raises_runtime_error_missing_qwen_key(self):
+        from audia.agents.text_cleaner import _build_llm
+        from audia.config import Settings
+
+        cfg = Settings(data_dir="/tmp", llm_provider="openai", openai_api_key="sk-x")
+        cfg.__dict__["llm_provider"] = "qwen"
+        cfg.__dict__["qwen_api_key"] = None
+
+        fake_openai = MagicMock()
+        with patch.dict("sys.modules", {"langchain_openai": fake_openai}):
+            with pytest.raises(RuntimeError, match="AUDIA_QWEN_API_KEY"):
+                _build_llm(cfg)
+
+    def test_qwen_provider_happy_path(self):
+        from audia.agents.text_cleaner import _build_llm
+        from audia.config import Settings
+
+        cfg = Settings(data_dir="/tmp", llm_provider="openai", openai_api_key="sk-x")
+        cfg.__dict__["llm_provider"] = "qwen"
+        cfg.__dict__["qwen_api_key"] = "sk-qwen"
+        cfg.__dict__["qwen_api_base"] = "https://adesso-ai-hub.3asabc.de/v1"
+        cfg.__dict__["llm_model"] = "qwen-3.5-122b-sovereign"
+
+        fake_openai = MagicMock()
+        fake_model = MagicMock()
+        fake_openai.ChatOpenAI.return_value = fake_model
+
+        with patch.dict("sys.modules", {"langchain_openai": fake_openai}):
+            result = _build_llm(cfg)
+
+        assert result is fake_model
+        _, kwargs = fake_openai.ChatOpenAI.call_args
+        assert kwargs["api_key"] == "sk-qwen"
+        assert kwargs["base_url"] == "https://adesso-ai-hub.3asabc.de/v1"
+        assert kwargs["model"] == "qwen-3.5-122b-sovereign"
+
+
 # ───────────────────────────────── _build_llm happy paths
 
 
