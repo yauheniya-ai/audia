@@ -109,14 +109,14 @@ class Settings(BaseSettings):
 
     # ------------------------------------------------------------------ LLM
     # LLM curation is the core of audia – it MUST be configured.
-    # Set AUDIA_LLM_PROVIDER=openai or anthropic, plus the matching API key.
-    llm_provider: Literal["openai", "anthropic", "google"] = Field(
+    # Set AUDIA_LLM_PROVIDER=openai, anthropic, google, or qwen plus matching key.
+    llm_provider: Literal["openai", "anthropic", "google", "qwen"] = Field(
         "openai",
         description=(
             "LLM backend for intelligent text curation. "
             "The LLM rewrites math formulas in plain English, summarises tables, "
             "condenses acknowledgements, and removes citations. "
-            "Required – set AUDIA_LLM_PROVIDER=openai|anthropic|google."
+            "Required – set AUDIA_LLM_PROVIDER=openai|anthropic|google|qwen."
         ),
     )
     openai_api_key: str | None = Field(
@@ -151,6 +151,17 @@ class Settings(BaseSettings):
             "Custom Google AI-compatible base URL, e.g. a Vertex AI endpoint or "
             "a corporate proxy. When set, all Google LLM calls use this URL instead "
             "of the default. (env: AUDIA_GOOGLE_API_BASE)"
+        ),
+    )
+    qwen_api_key: str | None = Field(
+        None, description="Qwen API key (env: AUDIA_QWEN_API_KEY)"
+    )
+    qwen_api_base: str | None = Field(
+        None,
+        description=(
+            "Custom Qwen OpenAI-compatible base URL, e.g. a corporate proxy. "
+            "When set, all Qwen LLM calls use this URL instead of the default. "
+            "(env: AUDIA_QWEN_API_BASE)"
         ),
     )
     llm_model: str = Field(
@@ -207,7 +218,7 @@ class Settings(BaseSettings):
         if v == "none":
             raise ValueError(
                 "AUDIA_LLM_PROVIDER cannot be 'none'. "
-                "LLM curation is required. Set it to 'openai', 'anthropic', or 'google'."
+                "LLM curation is required. Set it to 'openai', 'anthropic', 'google', or 'qwen'."
             )
         return v
 

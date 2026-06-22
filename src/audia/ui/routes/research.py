@@ -94,7 +94,7 @@ async def normalize(body: NormalizeRequest) -> JSONResponse:
 
     from audia.agents.text_cleaner import _build_llm
 
-    cfg = get_settings()
+    cfg = get_settings().model_copy()
     if body.llm_provider:
         cfg.__dict__["llm_provider"] = body.llm_provider.lower()
     if body.llm_model:
@@ -323,7 +323,7 @@ async def _run_research_job(
         # Stage 5 – LLM curation
         job.update(stage="curating", stage_label="Step 5/6 \u2500 LLM curation", progress=55)
         _log(job, "Step 5/6 \u2500 LLM curation")
-        cfg2 = get_settings()
+        cfg2 = get_settings().model_copy()
         if llm_provider:
             cfg2.__dict__["llm_provider"] = llm_provider.lower()
         if llm_model:

@@ -189,7 +189,7 @@ async def enqueue_conversion(
             # Stage 3 – LLM curation
             job.update(stage="curating", stage_label="Step 3/4 \u2500 LLM curation", progress=48)
             _log(job, "Step 3/4 \u2500 LLM curation")
-            cfg2 = get_settings()
+            cfg2 = get_settings().model_copy()
             if llm_provider:
                 cfg2.__dict__["llm_provider"] = llm_provider.lower()
             if llm_model:
