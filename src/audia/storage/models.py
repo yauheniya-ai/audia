@@ -94,6 +94,48 @@ class ResearchSession(Base):
         return f"<ResearchSession id={self.id} query={self.query!r}>"
 
 
+class ConversionJob(Base):
+    """
+    Tracks the progress of a single PDF → audio conversion run.
+
+    This exists separately from AudioFile because AudioFile only
+    represents a *finished* audio result. ConversionJob lets us
+    checkpoint the expensive LLM-curation step so a later TTS
+    failure (network blip, backend crash, etc.) doesn't force a
+    costly re-run of curation from scratch.
+    """
+
+    __tablename__ = "conversion_jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(String(128), unique=True, index=True, nullable=False)
+    paper_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("papers.id", ondelete="SET NULL"), nullable=True
+    )
+    pdf_path: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # pending -> extracted -> curated -> synthesizing -> done -> failed
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+
+    curated_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tts_backend: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    tts_voice: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_file_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("audio_files.id", ondelete="SET NULL"), nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+
+    def __repr__(self) -> str:
+        return f"<ConversionJob run_id={self.run_id!r} status={self.status!r}>"
+
+
 class UserSetting(Base):
     """Persistent key-value store for user-configured pipeline settings."""
 

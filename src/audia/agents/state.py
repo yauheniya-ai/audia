@@ -29,6 +29,7 @@ class PipelineState(TypedDict, total=False):
     tts_backend: str
     tts_voice: str
     run_id: str  # "<pdf_stem>_<YYYYMMDD_HHMMSS>" – shared by audio file and debug folder
+    project: str | None  # project name; None means the default project
 
     # Error handling
     error: str | None

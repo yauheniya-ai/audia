@@ -24,9 +24,35 @@ from audia.agents.pdf_processor import extract_text
 from audia.agents.state import PipelineState
 from audia.agents.text_cleaner import heuristic_clean, llm_curate
 from audia.agents.tts import synthesize
-from audia.config import get_settings
+from audia.config import DEFAULT_PROJECT, get_settings
+from audia.storage import get_session
+from audia.storage.models import ConversionJob
 
 console = Console(stderr=True)
+
+
+# ──────────────────────────────────────────────────────────── job checkpointing
+
+
+def _load_job(run_id: str, project: str | None) -> ConversionJob | None:
+    """Fetch a previously-saved ConversionJob row, if any, detached from its session."""
+    with get_session(project or DEFAULT_PROJECT) as session:
+        job = session.query(ConversionJob).filter_by(run_id=run_id).one_or_none()
+        if job is not None:
+            session.expunge(job)
+        return job
+
+
+def _upsert_job(run_id: str, project: str | None, **fields: Any) -> None:
+    """Create or update a ConversionJob row by run_id."""
+    with get_session(project or DEFAULT_PROJECT) as session:
+        job = session.query(ConversionJob).filter_by(run_id=run_id).one_or_none()
+        if job is None:
+            job = ConversionJob(run_id=run_id)
+            session.add(job)
+        for key, value in fields.items():
+            setattr(job, key, value)
+        session.commit()
 
 
 # ──────────────────────────────────────────────────────────── nodes
@@ -69,12 +95,32 @@ def node_curate(state: PipelineState) -> dict[str, Any]:
     console.print("[bold cyan]\u25b6 Step 3/4 ─ LLM curation[/bold cyan]")
     cfg = get_settings()
     text = state.get("preprocessed_text") or state.get("raw_text", "")
+    run_id = state.get("run_id")
+    project = state.get("project")
     try:
         curated = llm_curate(text, cfg)
         console.print(f"  [green]✓[/green] Curation complete – {len(curated):,} chars")
+
+        # Checkpoint immediately: if TTS fails after this point, a resume
+        # can pick up the curated text instead of re-running the LLM.
+        if run_id:
+            _upsert_job(
+                run_id,
+                project,
+                pdf_path=state.get("pdf_path"),
+                title=state.get("title"),
+                status="curated",
+                curated_text=curated,
+                tts_backend=cfg.tts_backend,
+                tts_voice=cfg.tts_voice,
+                error=None,
+            )
+
         return {"cleaned_text": curated}
     except Exception as exc:
         console.print(f"  [red]✗ LLM curation failed:[/red] {exc}")
+        if run_id:
+            _upsert_job(run_id, project, status="failed", error=str(exc))
         return {"error": str(exc)}
 
 
@@ -86,6 +132,8 @@ def node_synthesize_audio(state: PipelineState) -> dict[str, Any]:
     console.print("[bold cyan]\u25b6 Step 4/4 ─ TTS synthesis[/bold cyan]")
     cfg = get_settings()
     text = state.get("cleaned_text") or state.get("preprocessed_text") or state.get("raw_text", "")
+    run_id = state.get("run_id")
+    project = state.get("project")
 
     out_dir = state.get("output_dir") or str(cfg.audio_dir)
     stem = state.get("run_id") or _safe_stem(state.get("title", "audio"))
@@ -93,6 +141,9 @@ def node_synthesize_audio(state: PipelineState) -> dict[str, Any]:
         f"  [dim]Backend: {cfg.tts_backend} · Voice: {cfg.tts_voice} · "
         f"{len(text):,} chars to synthesise[/dim]"
     )
+
+    if run_id:
+        _upsert_job(run_id, project, status="synthesizing", error=None)
 
     try:
         audio_path = synthesize(
@@ -102,6 +153,8 @@ def node_synthesize_audio(state: PipelineState) -> dict[str, Any]:
             settings=cfg,
         )
         console.print(f"  [green]✓[/green] Audio saved: {audio_path}")
+        if run_id:
+            _upsert_job(run_id, project, status="done", error=None)
         return {
             "audio_path": str(audio_path),
             "audio_filename": audio_path.name,
@@ -110,6 +163,8 @@ def node_synthesize_audio(state: PipelineState) -> dict[str, Any]:
         }
     except Exception as exc:
         console.print(f"  [red]✗ TTS failed:[/red] {exc}")
+        if run_id:
+            _upsert_job(run_id, project, status="failed", error=str(exc))
         return {"error": str(exc)}
 
 
@@ -137,6 +192,7 @@ def build_pipeline() -> Any:
 def run_pipeline(
     pdf_path: str | Path,
     output_dir: str | Path | None = None,
+    project: str | None = None,
 ) -> PipelineState:
     """
     Convenience function: build and run the pipeline for a single PDF.
@@ -159,9 +215,49 @@ def run_pipeline(
         "pdf_path": str(pdf_path),
         "output_dir": out,
         "run_id": run_id,
+        "project": project,
     }
     state = pipeline.invoke(initial_state)
     _save_debug_texts(run_id, state, cfg)
+    return state
+
+
+def resume_pipeline(
+    run_id: str,
+    output_dir: str | Path | None = None,
+    project: str | None = None,
+) -> PipelineState:
+    """
+    Resume a previously-interrupted conversion using the curated text
+    already saved for *run_id*, skipping extraction/preprocessing/curation
+    entirely.
+
+    Raises ValueError if no resumable job is found (i.e. no job with
+    that run_id, or curation never completed for it).
+    """
+    job = _load_job(run_id, project)
+    if job is None:
+        raise ValueError(f"No conversion job found for run_id={run_id!r}")
+    if not job.curated_text:
+        raise ValueError(
+            f"Job {run_id!r} has no saved curated text yet "
+            f"(status={job.status!r}) — nothing to resume from."
+        )
+
+    cfg = get_settings()
+    out = str(output_dir or cfg.audio_dir)
+
+    console.print(f"[bold cyan]\u25b6 Resuming from saved curated text[/bold cyan] (run_id={run_id})")
+    state: PipelineState = {
+        "pdf_path": job.pdf_path,
+        "output_dir": out,
+        "run_id": run_id,
+        "project": project,
+        "title": job.title,
+        "cleaned_text": job.curated_text,
+    }
+    result = node_synthesize_audio(state)
+    state.update(result)  # type: ignore[typeddict-item]
     return state
 
 

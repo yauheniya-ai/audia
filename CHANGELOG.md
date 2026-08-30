@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## Version 0.9.0 (2026-08-30)
+
+### Feature - resume interrupted conversions
+
+- Curated (LLM-cleaned) text is now saved to the database the moment LLM curation finishes, before TTS synthesis starts.
+- If TTS fails, or the app is closed mid-conversion, the Convert tab now shows an "Interrupted conversions" list with a one-click Resume — this skips PDF extraction, pre-cleaning, and LLM curation entirely and picks up directly at TTS synthesis, so the LLM call is never paid for twice.
+- A resumed conversion can optionally use a different TTS engine/voice than the original attempt.
+
+### Feature - PDF size preview before converting
+
+- Selecting or dropping a PDF now automatically runs extraction and pre-cleaning right away, showing page count, character count, and an estimated token count before you commit to a full conversion.
+- Clicking "Convert to audio" reuses this already-extracted text instead of re-parsing the PDF, so the first two pipeline stages are effectively instant.
+
+
 ## Version 0.8.0 (2026-08-30)
 
 ### Feature - multi-language TTS support
