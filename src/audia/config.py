@@ -153,9 +153,7 @@ class Settings(BaseSettings):
             "of the default. (env: AUDIA_GOOGLE_API_BASE)"
         ),
     )
-    qwen_api_key: str | None = Field(
-        None, description="Qwen API key (env: AUDIA_QWEN_API_KEY)"
-    )
+    qwen_api_key: str | None = Field(None, description="Qwen API key (env: AUDIA_QWEN_API_KEY)")
     qwen_api_base: str | None = Field(
         None,
         description=(

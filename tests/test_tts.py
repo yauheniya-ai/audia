@@ -258,23 +258,22 @@ class TestOpenAITts:
         )
 
         mock_response = MagicMock()
-
-        def fake_stream_to_file(path):
-            Path(path).write_bytes(b"AUDIO_DATA")
-
-        mock_response.stream_to_file.side_effect = fake_stream_to_file
+        mock_response.iter_bytes.return_value = [b"AUDIO_DATA"]
+        mock_response.__enter__.return_value = mock_response
+        mock_response.__exit__.return_value = False
 
         mock_openai_mod = MagicMock()
         mock_client = MagicMock()
         mock_openai_mod.OpenAI.return_value = mock_client
-        mock_client.audio.speech.create.return_value = mock_response
+        mock_client.audio.speech.with_streaming_response.create.return_value = mock_response
 
         with patch.dict("sys.modules", {"openai": mock_openai_mod}):
             result = _openai_tts("Hello world.", tmp_path, "stem", cfg)
 
-        mock_client.audio.speech.create.assert_called_once()
+        mock_client.audio.speech.with_streaming_response.create.assert_called_once()
         assert result.suffix == ".mp3"
         assert result.exists()
+        assert result.read_bytes() == b"AUDIO_DATA"
 
     def test_openai_multi_chunk_concatenated(self, tmp_path):
         from audia.agents.tts import _openai_tts
@@ -290,19 +289,15 @@ class TestOpenAITts:
             tts_chunk_chars=10_000,
         )
 
-        call_count = [0]
-
-        def fake_stream_to_file(path):
-            call_count[0] += 1
-            Path(path).write_bytes(b"PART")
-
         mock_response = MagicMock()
-        mock_response.stream_to_file.side_effect = fake_stream_to_file
+        mock_response.iter_bytes.return_value = [b"PART"]
+        mock_response.__enter__.return_value = mock_response
+        mock_response.__exit__.return_value = False
 
         mock_openai_mod = MagicMock()
         mock_client = MagicMock()
         mock_openai_mod.OpenAI.return_value = mock_client
-        mock_client.audio.speech.create.return_value = mock_response
+        mock_client.audio.speech.with_streaming_response.create.return_value = mock_response
 
         # Build text >4096 chars that splits cleanly at sentence boundaries
         long_text = "This is a sentence. " * 250  # ~5000 chars
@@ -310,7 +305,7 @@ class TestOpenAITts:
         with patch.dict("sys.modules", {"openai": mock_openai_mod}):
             result = _openai_tts(long_text, tmp_path, "stem2", cfg)
 
-        assert call_count[0] > 1
+        assert mock_client.audio.speech.with_streaming_response.create.call_count > 1
         assert result.suffix == ".mp3"
 
 

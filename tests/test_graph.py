@@ -114,6 +114,7 @@ class TestNodeSynthesizeAudio:
         ):
             out = node_synthesize_audio(
                 {
+                    "pdf_path": str(tmp_path / "paper.pdf"),
                     "cleaned_text": "Hello world.",
                     "output_dir": str(tmp_path),
                     "run_id": "test_20260329_000000",

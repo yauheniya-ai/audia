@@ -29,6 +29,7 @@ async def lifespan(_application: FastAPI):
     init_db()
     yield
 
+
 def create_app() -> FastAPI:
     application = FastAPI(
         title="audia",

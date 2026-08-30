@@ -183,9 +183,7 @@ def _openai_tts(text: str, out_dir: Path, stem: str, cfg: Settings) -> Path:
     try:
         from openai import OpenAI  # type: ignore
     except ImportError as e:
-        raise ImportError(
-            "OpenAI TTS requires: pip install audia[openai]"
-        ) from e
+        raise ImportError("OpenAI TTS requires: pip install audia[openai]") from e
 
     client_kwargs: dict = {"api_key": cfg.openai_api_key}
 

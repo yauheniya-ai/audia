@@ -308,7 +308,10 @@ async def enqueue_conversion(
                 _log(job, "Step 2/4 \u2500 Heuristic pre-cleaning (reused from preview)")
                 precleaned = cached["preprocessed_text"]
                 job["stats"]["precleaned_chars"] = len(precleaned)
-                _log(job, f"  \u2713 {raw_chars:,} \u2192 {len(precleaned):,} chars after pre-pass (cached)")
+                _log(
+                    job,
+                    f"  \u2713 {raw_chars:,} \u2192 {len(precleaned):,} chars after pre-pass",
+                )
             else:
                 # Stage 1 – PDF extraction
                 job.update(
@@ -564,7 +567,11 @@ async def resume_conversion(
     job_id = uuid.uuid4().hex
     job = _make_job(pdf_path=pdf_path, pdf_title=title)
     job["run_id"] = run_id
-    job.update(stage="synthesizing", stage_label="Step 4/4 \u2500 TTS synthesis (resumed)", progress=72)
+    job.update(
+        stage="synthesizing",
+        stage_label="Step 4/4 \u2500 TTS synthesis (resumed)",
+        progress=72,
+    )
     JOBS[job_id] = job
 
     async def _run_resume() -> None:

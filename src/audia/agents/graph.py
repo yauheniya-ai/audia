@@ -143,7 +143,14 @@ def node_synthesize_audio(state: PipelineState) -> dict[str, Any]:
     )
 
     if run_id:
-        _upsert_job(run_id, project, status="synthesizing", error=None)
+        _upsert_job(
+            run_id,
+            project,
+            pdf_path=state.get("pdf_path"),
+            title=state.get("title"),
+            status="synthesizing",
+            error=None,
+        )
 
     try:
         audio_path = synthesize(
