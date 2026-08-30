@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Version 0.8.0 (2026-08-30)
+
+### Feature - multi-language TTS support
+
+- Language selection for Text-to-Speech: a new **Language** dropdown in the TTS configuration, between Engine and Voice.
+- German (`de`) voices for the `edge-tts` backend (Katja, Amala, Conrad, Killian, and the multilingual Seraphina/Florian voices).
+- Voice list now filters automatically by the selected language and TTS backend, so only voices that actually exist for that combination are selectable.
+- Language list now filters automatically by the selected TTS backend, so languages with no available voices (e.g. French/Spanish/Italian, which currently have none) aren't shown as dead-end options.
+- `tts_language` is now persisted with the rest of your pipeline settings, so your language choice survives a page reload / server restart.
+
 ## Version 0.7.3 (2026-05-27)
 
 ### UI rebuild — 3-way theme toggle
