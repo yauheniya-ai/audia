@@ -4,6 +4,7 @@ FastAPI application factory for the audia web UI.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -22,14 +23,21 @@ from audia.ui.routes.settings import router as settings_router
 _STATIC_DIR = Path(__file__).parent / "static"
 
 
+# Initialise DB on startup (default project)
+@asynccontextmanager
+async def lifespan(_application: FastAPI):
+    init_db()
+    yield
+
 def create_app() -> FastAPI:
     application = FastAPI(
         title="audia",
-        description="Turn documents and ideas into audio files.",
+        description="Turn ideas into audio",
         version=__version__,
         docs_url="/api/docs",
         redoc_url="/api/redoc",
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
 
     application.add_middleware(
@@ -38,11 +46,6 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    # Initialise DB on startup (default project)
-    @application.on_event("startup")
-    async def startup() -> None:
-        init_db()  # default project
 
     # Package info endpoint
     @application.get("/api/info", include_in_schema=True, tags=["info"])

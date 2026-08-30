@@ -198,6 +198,11 @@ class Settings(BaseSettings):
         description="Max characters per TTS chunk (long texts are split and concatenated)",
     )
 
+    tts_language: str = Field(
+        "en",
+        description="TTS language code, e.g. 'en' or 'de'. Used to filter/select voices in the UI.",
+    )
+
     # ------------------------------------------------------------------ STT
     stt_model: str = Field(
         "base",

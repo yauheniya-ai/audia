@@ -25,6 +25,7 @@ _DEFAULTS: dict[str, str] = {
     "llm2_model": "claude-opus-4-6",
     "tts_backend": "edge-tts",
     "tts_voice": "en-US-AriaNeural",
+    "tts_language": "en",
 }
 
 
@@ -40,6 +41,7 @@ class SettingsBody(BaseModel):
     llm2_model: str | None = None
     tts_backend: str | None = None
     tts_voice: str | None = None
+    tts_language: str | None = None
 
 
 @router.get("", summary="Get saved UI pipeline settings")

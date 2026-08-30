@@ -183,23 +183,33 @@ def _openai_tts(text: str, out_dir: Path, stem: str, cfg: Settings) -> Path:
     try:
         from openai import OpenAI  # type: ignore
     except ImportError as e:
-        raise ImportError("OpenAI TTS requires: pip install audia[openai]") from e
+        raise ImportError(
+            "OpenAI TTS requires: pip install audia[openai]"
+        ) from e
 
-    client_kwargs: dict = dict(api_key=cfg.openai_api_key)
+    client_kwargs: dict = {"api_key": cfg.openai_api_key}
+
     if cfg.openai_api_base:
         client_kwargs["base_url"] = cfg.openai_api_base
+
     client = OpenAI(**client_kwargs)
-    chunks = _split(text, 4096)  # OpenAI limit
+
+    chunks = _split(text, 4096)
 
     chunk_paths: list[Path] = []
+
     for i, chunk in enumerate(chunks):
-        response = client.audio.speech.create(
-            model="tts-1",
-            voice=cfg.tts_voice,  # alloy, echo, nova, shimmer …
-            input=chunk,
-        )
         p = out_dir / f"{stem}_part{i:03d}.mp3"
-        response.stream_to_file(str(p))
+
+        with client.audio.speech.with_streaming_response.create(
+            model="tts-1",
+            voice=cfg.tts_voice,
+            input=chunk,
+        ) as response:
+            with p.open("wb") as audio_file:
+                for data in response.iter_bytes():
+                    audio_file.write(data)
+
         chunk_paths.append(p)
 
     if len(chunk_paths) == 1:
@@ -207,9 +217,14 @@ def _openai_tts(text: str, out_dir: Path, stem: str, cfg: Settings) -> Path:
         chunk_paths[0].rename(final_path)
         return final_path
 
-    final_path = _concat_mp3(chunk_paths, out_dir / f"{stem}.mp3")
+    final_path = _concat_mp3(
+        chunk_paths,
+        out_dir / f"{stem}.mp3",
+    )
+
     for p in chunk_paths:
         p.unlink(missing_ok=True)
+
     return final_path
 
 
